@@ -6,7 +6,7 @@ This repository describes how Lapsed is designed and run. The application source
 
 ## Process
 
-Dan Laskarzewski defined the requirements (products, pricing, refund policy, launch order), approved the service selection, and reviewed, corrected and approved each design document and implementation plan that [Claude Code](https://claude.com/claude-code) worked from. Dan set up the AWS Organization and runs every change to AWS and production.
+Spec-driven: requirements were defined first, and each design document and implementation plan was reviewed, corrected and approved before [Claude Code](https://claude.com/claude-code) worked from it to write the application and infrastructure code. The service selection was approved at the design stage. Changes to AWS and production are run manually.
 
 ## Architecture
 
@@ -98,7 +98,7 @@ flowchart LR
 
 ## Why these services
 
-The same serverless stack used in other projects, applied to a product priced at $0.20 per watch per month. Every core service bills per request and has no idle servers, so cost is proportional to use.
+At $0.20 per watch per month, running cost has to stay near zero at low volume. Each core service bills per request rather than per hour; the only fixed costs are monitoring and queue polling (see [Cost at low volume](#cost-at-low-volume)). The same stack is used in other projects.
 
 | Service | Why |
 |---|---|
@@ -108,7 +108,7 @@ The same serverless stack used in other projects, applied to a product priced at
 | **SQS** | Separates checking from sending, so a slow webhook does not delay a check. Built-in retries, dead-letter queues and batch partial failures, all pay per message. |
 | **SES** | Transactional email from the product's own domain at about $0.10 per thousand messages, with bounce and complaint events that disable the affected channels. |
 
-EventBridge Scheduler replaces a cron server, CloudFront and S3 serve everything static, and CloudWatch alarms email the operator through SNS.
+Supporting services: EventBridge Scheduler for scheduled work, CloudFront and S3 for static content, and CloudWatch alarms with SNS email for monitoring.
 
 ## AWS Organization
 
@@ -167,7 +167,3 @@ AWS credits covered the full amount; the November bill was $0.00.
 - **SQS, $0.12:** the Lambda event sources long-poll the queues continuously, which is billed even when the queues are empty.
 - **Usage-based services:** compute, requests, storage and email, under $0.01 combined, within the free tiers.
 - **Growth:** check cost scales with the number of distinct hosts watched, and email with message count at $0.10 per thousand. Polar's fee on a $5 top-up is $0.75 (5% + $0.50).
-
-## What is not here
-
-Account and Organization IDs, ARNs, secrets and the application source are omitted.
